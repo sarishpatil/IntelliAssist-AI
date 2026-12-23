@@ -1,0 +1,9 @@
+College Library Rules (sample document for testing)
+
+Borrowing: Students may borrow up to 3 books at a time for 14 days. A book can be renewed once if no one else has reserved it.
+
+Late returns: A fine of Rs. 2 per book per day is charged after the due date. Borrowing is paused until the fine is paid.
+
+Timings: The library is open from 9 AM to 6 PM on weekdays and 9 AM to 1 PM on Saturdays.
+
+Feedback: Students have praised the new reading room, but many find the number of charging points too low.
