@@ -40,19 +40,39 @@ def run(label, fn):
         st.stop()
 
 
-st.title("📄 IntelliAssist AI")
-st.caption("Smart Document AI Assistant: ask, search, summarise and analyse your documents")
+st.markdown(
+    """
+    <style>
+    .hero {padding: 1.6rem 2rem; border-radius: 16px; margin-bottom: 1.2rem;
+           background: linear-gradient(120deg, #1E3A8A, #2F6FEB);}
+    .hero h1 {color: #FFFFFF; padding: 0; margin: 0;}
+    .hero p {color: #DCE7FF; margin: .4rem 0 0 0;}
+    </style>
+    <div class="hero"><h1>IntelliAssist AI</h1>
+    <p>Ask your documents. See where the answer came from.</p></div>
+    """,
+    unsafe_allow_html=True,
+)
 
 with st.sidebar:
     files = st.file_uploader("Upload documents", type=["pdf", "txt", "docx"], accept_multiple_files=True)
     typed_key = st.text_input("Gemini API key", type="password")
-    model_name = st.text_input("Gemini model", saved_setting("GEMINI_MODEL", "gemini-3.8-flash"))
+    model_name = st.text_input("Gemini model", saved_setting("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     method = st.radio("Search method", ["Semantic (BERT)", "Keyword (TF-IDF)"])
 
 st.session_state.setdefault("messages", [])
 
 if not files:
-    st.info("Upload a PDF, TXT or DOCX file to begin.")
+    st.subheader("How to use it")
+    steps = [
+        ("1. Upload", "Add PDF, TXT or DOCX files from the sidebar."),
+        ("2. Ask", "Type a question in plain words."),
+        ("3. Check", "Open Sources to see the passage behind the answer."),
+    ]
+    for column, (title, text) in zip(st.columns(3), steps):
+        with column.container(border=True):
+            st.markdown(f"**{title}**")
+            st.write(text)
     st.stop()
 
 signature = tuple(f.file_id for f in files)
@@ -75,8 +95,9 @@ chat_tab, search_tab, summary_tab, analysis_tab = st.tabs(["Chat", "Search", "Su
 def show_sources(hits):
     with st.expander("Sources"):
         for i, d in enumerate(hits, 1):
-            st.markdown(f"**[{i}] {core.label(d)}**")
-            st.text(d.page_content)
+            with st.container(border=True):
+                st.markdown(f"**[{i}] {core.label(d)}**")
+                st.text(d.page_content)
 
 
 with chat_tab:
@@ -115,8 +136,9 @@ with search_tab:
         if not hits:
             st.write("No matching passages.")
         for d in hits:
-            st.markdown(f"**{core.label(d)}**")
-            st.text(d.page_content)
+            with st.container(border=True):
+                st.markdown(f"**{core.label(d)}**")
+                st.text(d.page_content)
 
 
 def tool_tab(button, function):
