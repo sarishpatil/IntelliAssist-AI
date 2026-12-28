@@ -27,7 +27,8 @@ def get_llm():
     if not key:
         st.warning("Add your Gemini API key in the sidebar first.")
         st.stop()
-    return ChatGoogleGenerativeAI(model=model_name, google_api_key=key)
+    # without a time limit a slow model leaves the app stuck on "Thinking..."
+    return ChatGoogleGenerativeAI(model=model_name, google_api_key=key, timeout=45, max_retries=2)
 
 
 def run(label, fn):
@@ -36,7 +37,13 @@ def run(label, fn):
         with st.spinner(label):
             return fn()
     except Exception as e:
-        st.error(f"Something went wrong: {e}")
+        text = str(e).lower()
+        if "429" in text or "resource_exhausted" in text:
+            st.error("Gemini's usage limit was reached. Wait a minute and try again.")
+        elif "timeout" in text or "timed out" in text or "deadline" in text:
+            st.error("Gemini took too long to reply. Please try again.")
+        else:
+            st.error(f"Something went wrong: {e}")
         st.stop()
 
 
@@ -55,10 +62,13 @@ st.markdown(
 )
 
 with st.sidebar:
-    files = st.file_uploader("Upload documents", type=["pdf", "txt", "docx"], accept_multiple_files=True)
-    typed_key = st.text_input("Gemini API key", type="password")
-    model_name = st.text_input("Gemini model", saved_setting("GEMINI_MODEL", "gemini-3.5-flash-lite"))
+    files = st.file_uploader("Upload documents", type=["pdf", "txt", "docx"],
+                             accept_multiple_files=True, max_upload_size=20)
     method = st.radio("Search method", ["Semantic (BERT)", "Keyword (TF-IDF)"])
+    # open only when there is no saved key, so visitors don't see a key box they don't need
+    with st.expander("Gemini settings", expanded=not saved_setting("GOOGLE_API_KEY")):
+        typed_key = st.text_input("Gemini API key", type="password")
+        model_name = st.text_input("Gemini model", saved_setting("GEMINI_MODEL", "gemini-3.5-flash-lite"))
 
 st.session_state.setdefault("messages", [])
 
@@ -86,6 +96,7 @@ if st.session_state.get("signature") != signature:
     st.session_state.docs, st.session_state.index = run("Reading and indexing...", build)
     st.session_state.signature = signature
     st.session_state.messages = []
+    st.session_state.results = {}
 
 docs, index = st.session_state.docs, st.session_state.index
 names = list(dict.fromkeys(d.metadata["source"] for d in docs))
@@ -148,7 +159,10 @@ def tool_tab(button, function):
         if len(text) > core.MAX_CHARS:
             st.info(f"Long document: only the first {core.MAX_CHARS:,} characters are used.")
         llm = get_llm()
-        st.markdown(run("Working...", lambda: function(llm, text)))
+        st.session_state.results[button, name] = run("Working...", lambda: function(llm, text))
+    # kept in the session so the result is still there after using another tab
+    if (button, name) in st.session_state.results:
+        st.markdown(st.session_state.results[button, name])
 
 
 with summary_tab:

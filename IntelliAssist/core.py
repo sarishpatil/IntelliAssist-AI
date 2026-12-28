@@ -31,7 +31,7 @@ def load_file(name, data):
 
 
 def split(docs):
-    return RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=150).split_documents(docs)
+    return RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=80).split_documents(docs)
 
 
 class Index:

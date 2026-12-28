@@ -42,3 +42,11 @@ def test_answer_returns_sources():
     llm = FakeListChatModel(responses=["14 days [1]"])
     reply, hits = core.answer(llm, make_index(), "How long can I keep a book?")
     assert reply == "14 days [1]" and hits
+
+
+def test_handbook_docx_keyword_search():
+    path = SAMPLE.with_name("library_handbook.docx")
+    chunks = core.split(core.load_file(path.name, path.read_bytes()))
+    index = core.Index(chunks, DeterministicFakeEmbedding(size=64))
+    hits = index.search("How much does printing a colour page cost?", "Keyword (TF-IDF)")
+    assert len(chunks) > 4 and "Rs. 10 per colour page" in hits[0].page_content
